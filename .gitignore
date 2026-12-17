@@ -1,0 +1,25 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+
+# Raw source datasets & multi-hundred-MB field media (kept locally, not pushed to GitHub Pages)
+data/*.xlsx
+ROOTSS - 1ZYw3fgDnttNoSAZeCyJUwBtTjlBksm_b/
+
+# Internal / legacy files not needed in public repository
+.agents/
+skills-lock.json
+roots_src/
+forrasok
+scripts/
+backend/
+requirements.txt
+
+# Unencrypted local data, photos & private drafts (only encrypted .enc files are published)
+web/data/*.json
+web/data/series/*.json
+web/img/**/*.webp
+uzenet_matyinak.txt

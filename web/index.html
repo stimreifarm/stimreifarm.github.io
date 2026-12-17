@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tiszaszentimre Talajmonitor – ROOTS</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+  <!-- Protected Access Gate -->
+  <div id="authGate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div id="authChecking" class="auth-checking">
+      <div class="auth-spinner" aria-hidden="true"></div>
+      <span>Hitelesítés ellenőrzése…</span>
+    </div>
+
+    <div id="authCard" class="auth-card hidden">
+      <div class="auth-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21v-8"/>
+            <path d="M12 13c-3.5 0-6-2.5-6-6 3.5 0 6 2.5 6 6Z"/>
+            <path d="M12 11c3.5 0 6-2.5 6-6-3.5 0-6 2.5-6 6Z"/>
+            <path d="M4 21h16"/>
+          </svg>
+        </span>
+        <div>
+          <h1 id="authTitle" class="auth-title">Tiszaszentimre Talajmonitor</h1>
+          <p class="auth-sub">St.Imrei Farm · Védett hozzáférés</p>
+        </div>
+      </div>
+
+      <form id="authForm" class="auth-form" novalidate>
+        <div class="auth-input-wrap">
+          <input
+            type="password"
+            id="authPasswordInput"
+            class="auth-input"
+            autocomplete="current-password"
+            placeholder="Hozzáférési kód"
+            aria-label="Hozzáférési kód"
+            required
+          >
+          <button type="button" id="authTogglePassBtn" class="auth-toggle-vis" title="Kód megjelenítése" aria-label="Kód megjelenítése">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+
+        <label class="auth-remember">
+          <input type="checkbox" id="authRememberCheck" checked>
+          <span>Maradjak bejelentkezve ezen az eszközön</span>
+        </label>
+
+        <p id="authError" class="auth-error hidden" role="alert"></p>
+
+        <button type="submit" id="authSubmitBtn" class="btn-primary auth-submit">Belépés</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="gis-viewport hidden" id="gisViewport">
+    <!-- Full-screen Satellite / GIS Map -->
+    <div id="map" class="map-canvas" role="application" aria-label="Tiszaszentimre interaktív szenzortérkép"></div>
+
+    <!-- Mobile Unified Top Bar (visible <= 860px) -->
+    <div class="mobile-top-bar mobile-only" id="mobileTopBar">
+      <button type="button" class="hud-btn mobile-metric-btn" id="mobileMetricBtn" aria-expanded="false" aria-controls="mobileMetricPopover">
+        <span class="mobile-brand-dot" aria-hidden="true"></span>
+        <span id="mobileMetricLabel">Nedvesség · 10 cm</span>
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+
+      <div class="mobile-top-actions">
+        <button type="button" class="hud-btn" id="mobileStationsBtn" aria-expanded="false" aria-controls="stationMenuPopover">
+          <span>Pontok</span>
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <button type="button" class="hud-btn hud-btn-icon" id="mobileMoreBtn" aria-expanded="false" aria-controls="mobileMorePopover" aria-label="További eszközök">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Metric & Depth Popover -->
+    <div class="hud-popover mobile-popover hidden mobile-only" id="mobileMetricPopover" role="dialog" aria-label="Paraméter és mélység">
+      <div class="popover-head">
+        <span>Paraméter és mélység</span>
+      </div>
+      <div class="mobile-popover-body">
+        <div class="mobile-chip-grid" id="mobileMetricButtons">
+          <button type="button" class="pill-seg active" data-metric="vwc">Talajnedvesség</button>
+          <button type="button" class="pill-seg" data-metric="t">Talajhőm.</button>
+          <button type="button" class="pill-seg" data-metric="temp_0cm">Felszín 0 cm</button>
+          <button type="button" class="pill-seg" data-metric="air_temp">Levegő hőm.</button>
+          <button type="button" class="pill-seg" data-metric="air_rh">Páratartalom</button>
+          <button type="button" class="pill-seg" data-metric="ec">Vezetőkép. (EC)</button>
+        </div>
+        <div class="mobile-depth-row" id="mobileDepthWrap">
+          <span class="mobile-sub-label">Mélység</span>
+          <div class="mobile-depth-grid mono" id="mobileDepthButtons">
+            <button type="button" class="pill-seg active" data-depth="1">10 cm</button>
+            <button type="button" class="pill-seg" data-depth="2">20 cm</button>
+            <button type="button" class="pill-seg" data-depth="3">30 cm</button>
+            <button type="button" class="pill-seg" data-depth="4">50 cm</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Overflow Tools Popover -->
+    <div class="hud-popover mobile-popover hidden mobile-only" id="mobileMorePopover" role="menu" aria-label="Eszközök">
+      <div class="popover-list">
+        <button type="button" class="popover-item" id="mobileCompareAction">
+          <span class="popover-name">Mérőpontok összehasonlítása</span>
+        </button>
+        <button type="button" class="popover-item" id="mobileExportAction">
+          <span class="popover-name">Adatletöltés (CSV / Excel)</span>
+        </button>
+        <button type="button" class="popover-item" id="mobileFitAction">
+          <span class="popover-name">Teljes terület mutatása</span>
+        </button>
+        <button type="button" class="popover-item" id="mobileLogoutAction">
+          <span class="popover-name">Kijelentkezés</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Top-Left Floating Brand + Station Switcher -->
+    <div class="hud-top-left">
+      <div class="hud-pill brand-pill">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21v-8"/>
+            <path d="M12 13c-3.5 0-6-2.5-6-6 3.5 0 6 2.5 6 6Z"/>
+            <path d="M12 11c3.5 0 6-2.5 6-6-3.5 0-6 2.5-6 6Z"/>
+            <path d="M4 21h16"/>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <h1>Tiszaszentimre</h1>
+          <span id="datasetSpan" class="mono">ROOTS · 12 pont</span>
+        </div>
+        <span class="hud-divider" aria-hidden="true"></span>
+        <button type="button" class="hud-btn station-menu-trigger" id="stationMenuBtn" aria-expanded="false" aria-controls="stationMenuPopover">
+          <span>Pontok</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Floating Station Quick-Jump Popover -->
+      <div class="hud-popover hidden" id="stationMenuPopover" role="menu" aria-label="Mérőpontok listája">
+        <div class="popover-head">
+          <span>Mérőpontok</span>
+          <span class="mono popover-date" id="popoverDateLabel">–</span>
+        </div>
+        <div class="popover-list" id="stationQuickList"></div>
+      </div>
+    </div>
+
+    <!-- Top-Center Floating Metric & Depth Selector -->
+    <div class="hud-top-center">
+      <div class="hud-pill metric-bar">
+        <div class="metric-btn-group" id="metricButtons" role="group" aria-label="Térképi paraméter">
+          <button type="button" class="pill-seg active" data-metric="vwc">Nedvesség</button>
+          <button type="button" class="pill-seg" data-metric="t">Talajhőm.</button>
+          <button type="button" class="pill-seg" data-metric="temp_0cm">Felszín</button>
+          <button type="button" class="pill-seg" data-metric="air_temp">Levegő</button>
+          <button type="button" class="pill-seg" data-metric="air_rh">Pára</button>
+          <button type="button" class="pill-seg" data-metric="ec">EC</button>
+        </div>
+        <div class="depth-wrap" id="depthControlGroup">
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="metric-btn-group mono" id="depthButtons" role="group" aria-label="Talajmélység">
+            <button type="button" class="pill-seg active" data-depth="1">10</button>
+            <button type="button" class="pill-seg" data-depth="2">20</button>
+            <button type="button" class="pill-seg" data-depth="3">30</button>
+            <button type="button" class="pill-seg" data-depth="4">50 cm</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-Right Floating Utility Actions -->
+    <div class="hud-top-right">
+      <div class="hud-pill utility-bar">
+        <button type="button" class="hud-btn" id="openCompareBtn" title="Mérőpontok összehasonlítása">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-7"/>
+          </svg>
+          <span class="hide-sm">Összehasonlítás</span>
+        </button>
+        <button type="button" class="hud-btn hud-btn-accent" id="openExportBtn" title="Adatok letöltése CSV-be">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>CSV</span>
+        </button>
+        <button type="button" class="hud-btn hud-btn-icon" id="fitBoundsBtn" title="Összes mérőpont mutatása" aria-label="Összes mérőpont mutatása">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+        </button>
+        <button type="button" class="hud-btn hud-btn-icon" id="logoutBtn" title="Kijelentkezés" aria-label="Kijelentkezés">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Floating Timeline & Legend HUD (when dock is closed) -->
+    <div class="hud-bottom-bar" id="floatingTimeline">
+      <div class="timeline-row">
+        <div class="timeline-steppers">
+          <button type="button" class="play-btn" id="playTimelineBtn" title="Idősor lejátszása" aria-label="Idősor lejátszása">
+            <svg id="playIcon" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          </button>
+          <button type="button" class="step-btn mono" id="prevWeekBtn" title="-7 nap" aria-label="Előző hét">-7n</button>
+          <button type="button" class="step-btn" id="prevDayBtn" title="-1 nap" aria-label="Előző nap">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <input type="date" id="datePickerInput" class="hud-date mono" aria-label="Kiválasztott dátum">
+          <button type="button" class="step-btn" id="nextDayBtn" title="+1 nap" aria-label="Következő nap">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button type="button" class="step-btn mono" id="nextWeekBtn" title="+7 nap" aria-label="Következő hét">+7n</button>
+        </div>
+
+        <div class="timeline-slider-wrap">
+          <input type="range" id="dateRangeSlider" class="hud-range" min="0" max="524" value="60" aria-label="Dátum csúszka">
+          <div class="slider-meta mono">
+            <span id="sliderMinLabel">2025-05-15</span>
+            <span id="sliderMetricSummary">Nedvesség · 10 cm</span>
+            <span id="sliderMaxLabel">2026-11-05</span>
+          </div>
+        </div>
+
+        <div class="timeline-right">
+          <label class="active-filter-pill" title="Csak az adott napon mérő pontok mutatása">
+            <input type="checkbox" id="activeOnlyToggle">
+            <span>Aktív: <strong id="activeCountBadge" class="mono">–</strong>/12</span>
+          </label>
+          <div class="inline-legend" id="mapLegend">
+            <div class="legend-head">
+              <span id="legendTitle">V/V%</span>
+            </div>
+            <div class="legend-bar" id="legendBar"></div>
+            <div class="legend-labels mono" id="legendLabels"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Windy-style Full-Width Bottom Analytics Dock (3-state sheet on mobile) -->
+    <aside class="bottom-dock" id="bottomDock" data-mobile-view="chart" aria-label="Mérőpont elemző panel" aria-hidden="true">
+      <div class="dock-header">
+        <div class="dock-title-group">
+          <div class="dock-station-title">
+            <h2 id="stName">B048 (Kecskés 1.)</h2>
+            <span class="device-chip mono" id="stDeviceBadge">B048</span>
+            <span class="replacement-chip hidden" id="replacementNotice">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+              </svg>
+              <span id="replacementNoticeText"></span>
+            </span>
+          </div>
+          <span class="dock-meta-text" id="stMetaLine">Csernozjom · Lapos · 89 m Bf</span>
+        </div>
+
+        <div class="dock-day-sync">
+          <button type="button" class="step-btn" id="dockPrevDayBtn" title="-1 nap" aria-label="Előző nap">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <span class="mono dock-date-pill" id="profileDateLabel">–</span>
+          <button type="button" class="step-btn" id="dockNextDayBtn" title="+1 nap" aria-label="Következő nap">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        <div class="dock-actions">
+          <button type="button" class="hud-btn" id="exportStationBtn">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>CSV</span>
+          </button>
+          <button type="button" class="hud-btn hud-btn-icon" id="toggleDockExpandBtn" title="Magasság váltása" aria-label="Panel magasságának váltása">
+            <svg id="expandIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="18 15 12 9 6 15"/>
+            </svg>
+            <svg id="collapseIcon" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+          <button type="button" class="hud-btn hud-btn-icon" id="closeDockBtn" title="Panel bezárása" aria-label="Panel bezárása">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Compact Peek Bar (shown only <= 860px when not expanded) -->
+      <div class="dock-peek-bar mobile-only" id="dockPeekBar">
+        <div class="peek-readings mono" id="peekSummaryReadings"></div>
+        <button type="button" class="btn-primary peek-expand-btn" id="mobileExpandDockBtn">
+          <span>Grafikonok &amp; Szelvény</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+      </div>
+
+      <!-- Mobile Expanded View Switcher (Grafikonok vs Szelvény & Fotó) -->
+      <div class="mobile-sheet-tabs mobile-only" id="mobileSheetTabs" role="tablist">
+        <button type="button" class="pill-seg active" data-mobile-view="chart">Grafikonok</button>
+        <button type="button" class="pill-seg" data-mobile-view="profile">Szelvény &amp; Fotó</button>
+      </div>
+
+      <div class="dock-body">
+        <!-- Left Column: Soil Profile Photo + Live Depth Stack -->
+        <div class="dock-profile-col">
+          <div class="profile-pair">
+            <div class="profile-photo-box hidden" id="profilePhotoCol">
+              <button type="button" class="profile-photo-trigger" id="profilePhotoTrigger" title="Szelvényfotó nagyítása">
+                <img id="activeProfileImg" src="" alt="Talajszelvény fotó">
+                <span class="photo-zoom-hint">Nagyítás</span>
+              </button>
+              <div class="profile-photo-nav" id="profilePhotoDots"></div>
+            </div>
+
+            <div class="profile-stack-col">
+              <div class="profile-grid" id="soilProfileGrid"></div>
+            </div>
+          </div>
+          <div class="dock-station-foot mono" id="stationMetaLine"></div>
+        </div>
+
+        <!-- Right Column: Wide Chart Workspace -->
+        <div class="dock-chart-col">
+          <div class="chart-toolbar">
+            <div class="chart-tabs" role="tablist" id="chartTabs">
+              <button type="button" class="tab-btn active" role="tab" data-tab="vwc">Talajnedvesség</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="temp">Talajhőm.</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="air">Levegő & Felszín</button>
+              <button type="button" class="tab-btn" role="tab" data-tab="ec">EC</button>
+            </div>
+
+            <div class="preset-row" id="periodPresetRow"></div>
+
+            <div class="chart-right-tools">
+              <div class="chart-res-switch" role="group" aria-label="Időbeli bontás">
+                <button type="button" class="mini-btn active" data-res="daily">Napi</button>
+                <button type="button" class="mini-btn" data-res="hourly">Órás</button>
+              </div>
+              <div class="date-range-inputs">
+                <input type="date" id="chartFromDate" class="hud-date-sm mono" aria-label="Grafikon kezdődátum">
+                <span>–</span>
+                <input type="date" id="chartToDate" class="hud-date-sm mono" aria-label="Grafikon záródátum">
+              </div>
+              <label class="inline-check" id="thresholdToggleWrap">
+                <input type="checkbox" id="showThresholdsCheck" checked>
+                <span>Küszöbök</span>
+              </label>
+              <label class="inline-check hidden" id="ecLogToggleWrap">
+                <input type="checkbox" id="ecLogScaleCheck">
+                <span>Log</span>
+              </label>
+              <select id="deviceFilterSelect" class="hud-select-sm hidden" aria-label="Eszköz szűrő"></select>
+              <button type="button" class="mini-btn mini-btn-outline" id="resetZoomBtn" title="Nagyítás alaphelyzetbe">1:1</button>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-loading hidden" id="chartLoadingOverlay">Órás adatok betöltése…</div>
+            <canvas id="stationChartCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Comparison Modal -->
+  <dialog class="app-dialog dialog-lg" id="compareDialog" aria-labelledby="compareDialogTitle">
+    <div class="dialog-header">
+      <h2 id="compareDialogTitle">Mérőpontok összehasonlítása</h2>
+      <button type="button" class="hud-btn hud-btn-icon" data-close-dialog="compareDialog" aria-label="Bezárás">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="compare-controls">
+        <div class="compare-station-chips" id="compareStationList"></div>
+        <div class="compare-filters">
+          <label>
+            <span>Paraméter</span>
+            <select id="compareMetricSelect" class="dialog-select">
+              <option value="vwc">Talajnedvesség (V/V%)</option>
+              <option value="t">Talajhőmérséklet (°C)</option>
+              <option value="temp_0cm">Felszíni hőmérséklet (0 cm)</option>
+              <option value="air_temp">Levegő hőmérséklet (°C)</option>
+              <option value="air_rh">Levegő páratartalom (%)</option>
+              <option value="ec">Vezetőképesség (EC)</option>
+            </select>
+          </label>
+          <label id="compareDepthWrap">
+            <span>Mélység</span>
+            <select id="compareDepthSelect" class="dialog-select">
+              <option value="1">10 cm</option>
+              <option value="2">20 cm</option>
+              <option value="3">30 cm</option>
+              <option value="4">50 cm</option>
+            </select>
+          </label>
+          <label>
+            <span>Kezdődátum</span>
+            <input type="date" id="compareFromDate" class="dialog-input mono">
+          </label>
+          <label>
+            <span>Záródátum</span>
+            <input type="date" id="compareToDate" class="dialog-input mono">
+          </label>
+          <label class="inline-check compare-log-wrap hidden" id="compareLogWrap">
+            <input type="checkbox" id="compareLogCheck">
+            <span>Log skála</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="compare-chart-wrap">
+        <canvas id="compareChartCanvas"></canvas>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table" id="compareStatsTable">
+          <thead>
+            <tr>
+              <th>Mérőpont</th>
+              <th>Talajtípus</th>
+              <th>Átlag</th>
+              <th>Minimum</th>
+              <th>Maximum</th>
+              <th>Fagyos napok (&lt;0 °C)</th>
+              <th>Első 2026-os ≥10 °C nap</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Export Modal -->
+  <dialog class="app-dialog" id="exportDialog" aria-labelledby="exportDialogTitle">
+    <div class="dialog-header">
+      <h2 id="exportDialogTitle">Szenzoradatok letöltése (CSV / Excel)</h2>
+      <button type="button" class="hud-btn hud-btn-icon" data-close-dialog="exportDialog" aria-label="Bezárás">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="export-section">
+        <div class="export-head">
+          <span>Kiválasztott mérőpontok</span>
+          <div class="export-quick-links">
+            <button type="button" class="link-btn" id="exportSelectAllBtn">Mind</button>
+            <button type="button" class="link-btn" id="exportSelectNoneBtn">Egyik sem</button>
+          </div>
+        </div>
+        <div class="export-station-grid" id="exportStationGrid"></div>
+      </div>
+
+      <div class="export-grid">
+        <label>
+          <span>Kezdődátum</span>
+          <input type="date" id="exportFromDate" class="dialog-input mono">
+        </label>
+        <label>
+          <span>Záródátum</span>
+          <input type="date" id="exportToDate" class="dialog-input mono">
+        </label>
+        <label>
+          <span>Időbeli bontás</span>
+          <select id="exportResolutionSelect" class="dialog-select">
+            <option value="daily">Napi átlag / min / max (gyors)</option>
+            <option value="hourly">Teljes órás mérések</option>
+          </select>
+        </label>
+        <label>
+          <span>Formátum</span>
+          <select id="exportFormatSelect" class="dialog-select">
+            <option value="hu_excel">Magyar Excel CSV (; elválasztó, , tizedes)</option>
+            <option value="std_csv">Szabványos CSV (, elválasztó, . tizedes)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="export-footer">
+        <span class="muted-text" id="exportStatusText">Készen áll az exportálásra.</span>
+        <button type="button" class="btn-primary" id="runExportBtn">CSV letöltése</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Photo Lightbox -->
+  <dialog class="lightbox-dialog" id="lightboxDialog" aria-label="Talajszelvény-fotó nagyítása">
+    <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Bezárás">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <button type="button" class="lightbox-nav prev" id="lightboxPrevBtn" aria-label="Előző fotó">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <figure class="lightbox-figure">
+      <img id="lightboxImg" src="" alt="Talajszelvény fotó">
+      <figcaption id="lightboxCaption" class="mono"></figcaption>
+    </figure>
+    <button type="button" class="lightbox-nav next" id="lightboxNextBtn" aria-label="Következő fotó">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </dialog>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js" crossorigin="anonymous"></script>
+  <script type="module" src="js/app.js?v=4"></script>
+</body>
+</html>
