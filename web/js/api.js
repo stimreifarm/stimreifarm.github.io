@@ -1,10 +1,10 @@
-import { APP_CONFIG } from "./config.js?v=5";
+import { APP_CONFIG } from "./config.js?v=6";
 import {
   clearStoredSession,
   decryptActiveBuffer,
   tryRestoreSession,
   unlockWithPassword,
-} from "./crypto.js?v=5";
+} from "./crypto.js?v=6";
 
 const cache = {
   stations: null,

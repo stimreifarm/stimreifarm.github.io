@@ -1,4 +1,4 @@
-import { getStationSeries } from "./api.js?v=5";
+import { getStationSeries } from "./api.js?v=6";
 
 const DEPTH_CMS = [10, 20, 30, 50];
 

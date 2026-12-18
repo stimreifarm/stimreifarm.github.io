@@ -5,8 +5,8 @@ import {
   formatMetricValue,
   getMetricFieldKey,
   interpolateColor,
-} from "./config.js?v=5";
-import { isCryptoAvailable } from "./crypto.js?v=5";
+} from "./config.js?v=6";
+import { isCryptoAvailable } from "./crypto.js?v=6";
 import {
   getDailyRecord,
   getDailySummary,
@@ -17,10 +17,10 @@ import {
   logoutApp,
   tryAutoUnlock,
   unlockApp,
-} from "./api.js?v=5";
-import { SensorMap } from "./map.js?v=5";
-import { ChartManager } from "./charts.js?v=5";
-import { exportStationsCsv } from "./export.js?v=5";
+} from "./api.js?v=6";
+import { SensorMap } from "./map.js?v=6";
+import { ChartManager } from "./charts.js?v=6";
+import { exportStationsCsv } from "./export.js?v=6";
 
 const state = {
   stationsPayload: null,

@@ -1,4 +1,4 @@
-import { APP_CONFIG, MAP_METRICS } from "./config.js?v=5";
+import { APP_CONFIG, MAP_METRICS } from "./config.js?v=6";
 
 const DEPTH_PALETTE = [
   { key: "1", label: "10 cm", color: "#34d399" },
