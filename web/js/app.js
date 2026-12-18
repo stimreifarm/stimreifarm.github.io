@@ -5,8 +5,8 @@ import {
   formatMetricValue,
   getMetricFieldKey,
   interpolateColor,
-} from "./config.js?v=4";
-import { isCryptoAvailable } from "./crypto.js?v=4";
+} from "./config.js?v=5";
+import { isCryptoAvailable } from "./crypto.js?v=5";
 import {
   getDailyRecord,
   getDailySummary,
@@ -17,10 +17,10 @@ import {
   logoutApp,
   tryAutoUnlock,
   unlockApp,
-} from "./api.js?v=4";
-import { SensorMap } from "./map.js?v=4";
-import { ChartManager } from "./charts.js?v=4";
-import { exportStationsCsv } from "./export.js?v=4";
+} from "./api.js?v=5";
+import { SensorMap } from "./map.js?v=5";
+import { ChartManager } from "./charts.js?v=5";
+import { exportStationsCsv } from "./export.js?v=5";
 
 const state = {
   stationsPayload: null,
@@ -84,6 +84,7 @@ function cacheElements() {
     "mobileExportAction",
     "mobileFitAction",
     "mobileLogoutAction",
+    "mobileAuthorAction",
     "stationMenuBtn",
     "stationMenuPopover",
     "popoverDateLabel",
@@ -170,6 +171,8 @@ function cacheElements() {
     "exportFormatSelect",
     "exportStatusText",
     "runExportBtn",
+    "authorDialog",
+    "authorCardBody",
     "lightboxDialog",
     "lightboxCloseBtn",
     "lightboxPrevBtn",
@@ -286,8 +289,14 @@ async function startApp() {
     initTimelineControls(minD, maxD);
     initPeriodPresets();
     initModals();
+    populateAuthorDialog();
 
-    sensorMap = new SensorMap("map", state.stations, (stId) => selectStation(stId));
+    sensorMap = new SensorMap(
+      "map",
+      state.stations,
+      (stId) => selectStation(stId),
+      () => openAuthorDialog()
+    );
     chartManager = new ChartManager(el.stationChartCanvas, el.compareChartCanvas);
 
     bindEvents();
@@ -519,6 +528,96 @@ function initModals() {
   el.exportToDate.value = state.stationsPayload.date_max;
 }
 
+function openAuthorDialog() {
+  el.authorDialog?.showModal();
+}
+
+function populateAuthorDialog() {
+  if (!el.authorCardBody) return;
+  const email = ["tdeak93", "gmail.com"].join("@");
+
+  el.authorCardBody.innerHTML = `
+    <div class="author-profile">
+      <div class="author-avatar" aria-hidden="true">DT</div>
+      <div>
+        <h3 class="author-name">Deák Tamás</h3>
+        <p class="author-role">Geográfus, geoinformatikus &amp; adatelemző · Szenzor- és téradat-alapú döntéstámogatás</p>
+      </div>
+    </div>
+
+    <div class="author-links">
+      <a class="author-link-card" href="https://talajguru.hu" target="_blank" rel="noopener noreferrer">
+        <span class="author-link-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+        </span>
+        <span class="author-link-meta">
+          <span class="author-link-title-row">
+            <span class="author-link-title">talajguru.hu</span>
+            <span class="author-badge">Saját projekt</span>
+          </span>
+          <span class="author-link-sub">Okos talajtérképezés, zónázás és precíziós öntözés-támogatás</span>
+        </span>
+      </a>
+
+      <a class="author-link-card" href="https://www.linkedin.com/in/de%C3%A1k-tam%C3%A1s-65982a170/" target="_blank" rel="noopener noreferrer">
+        <span class="author-link-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
+            <rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>
+          </svg>
+        </span>
+        <span class="author-link-meta">
+          <span class="author-link-title-row">
+            <span class="author-link-title">LinkedIn</span>
+          </span>
+          <span class="author-link-sub">Szakmai profil és kapcsolat</span>
+        </span>
+      </a>
+
+      <div class="author-link-card author-email-row">
+        <a class="author-email-link" href="mailto:${email}">
+          <span class="author-link-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+              <polyline points="22,6 12,13 2,6"/>
+            </svg>
+          </span>
+          <span class="author-link-meta">
+            <span class="author-link-title-row">
+              <span class="author-link-title mono">${email}</span>
+            </span>
+            <span class="author-link-sub">Közvetlen e-mail küldés</span>
+          </span>
+        </a>
+        <button type="button" class="author-copy-btn" id="copyAuthorEmailBtn">Másolás</button>
+      </div>
+    </div>
+  `;
+
+  const copyBtn = document.getElementById("copyAuthorEmailBtn");
+  copyBtn?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = email;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    copyBtn.textContent = "Másolva ✓";
+    setTimeout(() => {
+      copyBtn.textContent = "Másolás";
+    }, 1800);
+  });
+}
+
 function bindEvents() {
   el.stationMenuBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -594,6 +693,13 @@ function bindEvents() {
     closeAllPopovers();
     logoutApp();
     window.location.reload();
+  });
+  el.mobileAuthorAction?.addEventListener("click", () => {
+    closeAllPopovers();
+    openAuthorDialog();
+  });
+  el.authorDialog?.addEventListener("click", (ev) => {
+    if (ev.target === el.authorDialog) el.authorDialog.close();
   });
 
   el.activeOnlyToggle?.addEventListener("change", () => {

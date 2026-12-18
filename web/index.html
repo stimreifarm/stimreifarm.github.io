@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
   <!-- Protected Access Gate -->
@@ -133,6 +133,10 @@
         </button>
         <button type="button" class="popover-item" id="mobileLogoutAction">
           <span class="popover-name">Kijelentkezés</span>
+        </button>
+        <div class="popover-divider" role="separator"></div>
+        <button type="button" class="popover-item popover-item-subtle" id="mobileAuthorAction">
+          <span class="popover-name">Készítette: Deák Tamás</span>
         </button>
       </div>
     </div>
@@ -521,6 +525,17 @@
     </div>
   </dialog>
 
+  <!-- Author / Contact Modal (populated only after login) -->
+  <dialog class="app-dialog dialog-sm" id="authorDialog" aria-labelledby="authorDialogTitle">
+    <div class="dialog-header">
+      <h2 id="authorDialogTitle">Készítő &amp; kapcsolat</h2>
+      <button type="button" class="hud-btn hud-btn-icon" data-close-dialog="authorDialog" aria-label="Bezárás">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body" id="authorCardBody"></div>
+  </dialog>
+
   <!-- Photo Lightbox -->
   <dialog class="lightbox-dialog" id="lightboxDialog" aria-label="Talajszelvény-fotó nagyítása">
     <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Bezárás">
@@ -543,6 +558,6 @@
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js" crossorigin="anonymous"></script>
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

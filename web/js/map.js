@@ -4,8 +4,8 @@ import {
   formatMetricValue,
   getMetricFieldKey,
   interpolateColor,
-} from "./config.js?v=4";
-import { getDailyValue } from "./api.js?v=4";
+} from "./config.js?v=5";
+import { getDailyValue } from "./api.js?v=5";
 
 // Directional label offsets (dx, dy in px from GPS anchor) so clustered beacons never collide
 const BEACON_OFFSETS = {
@@ -24,10 +24,11 @@ const BEACON_OFFSETS = {
 };
 
 export class SensorMap {
-  constructor(containerId, stations, onSelectStation) {
+  constructor(containerId, stations, onSelectStation, onOpenAuthor = null) {
     this.containerId = containerId;
     this.stations = stations;
     this.onSelectStation = onSelectStation;
+    this.onOpenAuthor = onOpenAuthor;
     this.markers = new Map();
     this.bounds = null;
     this.map = null;
@@ -40,6 +41,16 @@ export class SensorMap {
       center: APP_CONFIG.DEFAULT_CENTER,
       zoom: APP_CONFIG.DEFAULT_ZOOM,
       zoomControl: false,
+    });
+
+    this.map.attributionControl.setPrefix(
+      '<button type="button" class="map-author-link" id="mapAuthorBtn" title="Készítő és elérhetőség">Készítette: Deák Tamás</button> · <a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>'
+    );
+    const authorBtn = this.map.getContainer().querySelector("#mapAuthorBtn");
+    authorBtn?.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.onOpenAuthor?.();
     });
 
     const esriSat = L.tileLayer(
